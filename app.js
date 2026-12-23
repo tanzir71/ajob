@@ -1,4 +1,4 @@
-import { PRICES, SORTS, taka, day, ready, choose, ticks, mend, since } from './lib/page.mjs?v=2'
+import { PRICES, SORTS, taka, day, ready, choose, ticks, mend, since } from './lib/page.mjs?v=3'
 
 const CATS = [['', 'Everything'], ['wear', 'Wear'], ['play', 'Play'], ['desk', 'Desk'], ['camera', 'Camera'], ['home', 'Home'], ['tools', 'Tools'], ['travel', 'Travel'], ['sound', 'Sound'], ['read', 'Read'], ['care', 'Care'], ['kitchen', 'Kitchen'], ['maker', 'Make']]
 const MORE = { wear: 'More to wear', play: 'More to play with', desk: 'More for the desk', camera: 'More for the camera', home: 'More for the home', tools: 'More tools', travel: 'More for the road', sound: 'More for listening', read: 'More for reading and writing', care: 'More for body care', kitchen: 'More for the kitchen', maker: 'More to make and build' }

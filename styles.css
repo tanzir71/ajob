@@ -103,7 +103,7 @@ main:focus { outline: 0; }
 .rows li a { display: grid; grid-template-columns: minmax(0, 1fr) 112px 104px 88px; gap: 16px; align-items: center; padding: 14px 16px; }
 .rows li a:focus-visible { outline-offset: -3px; }
 .rows .cheap { background: var(--low-tint); }
-.rows .off strong, .rows .off b { color: var(--quiet); }
+.rows .off strong, .rows .off b { color: var(--ink-2); }
 .rows strong { display: block; font-weight: 500; }
 .rows .listed { display: block; margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .rows .ask { text-align: right; font-variant-numeric: tabular-nums; }

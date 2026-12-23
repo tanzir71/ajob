@@ -1,5 +1,5 @@
 {
- "note": "Choices made by hand. same and different hold pairs of product links. skip holds links to leave off the page, with a reason. category and names correct one gadget.",
+ "note": "Choices made by hand. same and different hold pairs of product links. skip holds links to leave off the page, with a reason. category and names correct one gadget. noPhoto holds the start of photo addresses that do not load outside the shop.",
  "same": [
   [
    "https://www.bdtronics.com/flipper-zero.html",
@@ -32,5 +32,10 @@
  "category": {},
  "names": {
   "smart-door-lock-overview": "Tango M11 Smart Door Lock with 3D Face Recognition"
- }
+ },
+ "noPhoto": [
+  "https://s3.ap-south-1.amazonaws.com/ioote.com.bd/",
+  "https://mobilebuzzbd.com/image/",
+  "https://cdn.kathaltech.com/media/uploads/products/prod_714_1795118210.webp"
+ ]
 }

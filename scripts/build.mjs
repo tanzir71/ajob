@@ -15,6 +15,9 @@ const shops = read('data/shops.json')
 const over = read('data/overrides.json')
 const before = exists('data/catalogue.json') ? read('data/catalogue.json') : { items: [], alias: {} }
 
+// Photo addresses that a shop does not let other pages show, and thumbnails too small for a tile.
+const shows = (u) => u && !(over.noPhoto || []).some((x) => u.startsWith(x))
+const tiny = (u) => /\/xxsmall-|bme\.com\.bd\/uploads\/products\/meta\//.test(u)
 const skip = new Set(over.skip.map((x) => x.url))
 const live = offers.filter((o) => !skip.has(o.url) && daysBetween(o.seen, date) <= KEEP_DAYS)
 for (const o of live) { o.k = parts(o.name); o.cat = over.category[o.url] || o.cat }
@@ -62,9 +65,9 @@ for (const k of Object.keys(alias)) if (used.has(k)) delete alias[k]
 const hash = (s) => { let h = 2166136261; for (const c of s) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return (h >>> 0) / 2 ** 32 }
 const out = items.map((it) => {
   const priced = it.list.filter((o) => o.price)
-  const img = it.list.map((o) => o.img).filter(Boolean)
+  const img = it.list.map((o) => o.img).filter(shows).sort((a, b) => tiny(a) - tiny(b))
   const first = it.all.reduce((m, o) => (o.first < m ? o.first : m), '9')
-  const score = (img.length ? 2 : 0) + (priced.length ? 0.6 : 0) + Math.min(it.list.length - 1, 3) * 0.22 + hash(it.id + date) * 0.9 - (it.list.every((o) => o.stock === 'out') ? 1.5 : 0)
+  const score = (img.length ? (tiny(img[0]) ? 1 : 2) : 0) + (priced.length ? 0.6 : 0) + Math.min(it.list.length - 1, 3) * 0.22 + hash(it.id + date) * 0.9 - (it.list.every((o) => o.stock === 'out') ? 1.5 : 0)
   return {
     id: it.id, name: over.names[it.id] || it.name, cat: it.cat, first, score,
     ...(img.length ? { img: [...new Set(img)].slice(0, 3) } : {}),
