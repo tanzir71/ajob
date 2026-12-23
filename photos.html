@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Photo check | Ajob</title>
+<style>body { font: 14px/1.5 system-ui, sans-serif; margin: 32px; max-width: 900px } pre { white-space: pre-wrap; overflow-wrap: anywhere }</style>
+</head>
+<body>
+<h1>Photo check</h1>
+<p>Opens every photo on the page once and lists the ones that do not load. For the weekly run.</p>
+<p id="state" role="status">Starting</p>
+<pre id="bad"></pre>
+<script type="module">
+const { items } = await (await fetch('data/catalogue.json', { cache: 'no-cache' })).json()
+const list = items.flatMap((i) => (i.img || []).slice(0, 1).map((u) => ({ id: i.id, u })))
+const state = document.querySelector('#state'), bad = document.querySelector('#bad')
+let done = 0, next = 0
+const failed = {}, small = []
+const load = ({ u }) => new Promise((ok) => {
+  const im = new Image(), stop = setTimeout(() => ok('slow'), 20000)
+  im.referrerPolicy = 'no-referrer'
+  im.onload = () => { clearTimeout(stop); ok(im.naturalWidth < 150 ? 'small' : '') }
+  im.onerror = () => { clearTimeout(stop); ok('failed') }
+  im.src = u
+})
+await Promise.all(Array.from({ length: 16 }, async () => {
+  while (next < list.length) {
+    const x = list[next++], r = await load(x)
+    done++
+    if (r === 'small') small.push(x.u)
+    else if (r) (failed[new URL(x.u).hostname] ||= []).push(`${r} ${x.u}`)
+    state.textContent = `Checking, ${done} of ${list.length}`
+  }
+}))
+const n = Object.values(failed).flat().length
+bad.textContent = Object.entries(failed).map(([h, l]) => `${h}: ${l.length} of ${list.filter((x) => new URL(x.u).hostname === h).length}\n  ${l.slice(0, 4).join('\n  ')}`).join('\n') + (small.length ? `\nSmaller than 150 px: ${small.length}\n  ${small.slice(0, 8).join('\n  ')}` : '')
+state.textContent = `Done. ${list.length - n} of ${list.length} photos load.`
+</script>
+</body>
+</html>

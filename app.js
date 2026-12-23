@@ -1,4 +1,4 @@
-import { PRICES, SORTS, taka, day, ready, choose, ticks, mend, since } from './lib/page.mjs?v=1'
+import { PRICES, SORTS, taka, day, ready, choose, ticks, mend, since } from './lib/page.mjs?v=2'
 
 const CATS = [['', 'Everything'], ['wear', 'Wear'], ['play', 'Play'], ['desk', 'Desk'], ['camera', 'Camera'], ['home', 'Home'], ['tools', 'Tools'], ['travel', 'Travel'], ['sound', 'Sound'], ['read', 'Read'], ['care', 'Care'], ['kitchen', 'Kitchen'], ['maker', 'Make']]
 const MORE = { wear: 'More to wear', play: 'More to play with', desk: 'More for the desk', camera: 'More for the camera', home: 'More for the home', tools: 'More tools', travel: 'More for the road', sound: 'More for listening', read: 'More for reading and writing', care: 'More for body care', kitchen: 'More for the kitchen', maker: 'More to make and build' }
@@ -58,7 +58,7 @@ function tile(i, note) {
   el.className = `tile${n >= 4 ? ' shops-4' : n >= 2 ? ' shops-2' : ''}`
   el.innerHTML = `<a href="${esc(link({ g: i.id }))}" data-go><span class="photo">${photo(i)}</span>
     <span class="about"><span class="name">${esc(i.name)}</span>
-    <span class="cost"><b>${price(i)}</b><span>${n > 1 ? `${n} shops` : esc(shopName(i.offers[0].shop))}</span></span>
+    <span class="cost"><b>${price(i)}</b><span>${i.gone ? 'Out of stock' : n > 1 ? `${n} shops` : esc(shopName(i.offers[0].shop))}</span></span>
     ${i.high > i.low ? `<span class="strip" aria-hidden="true">${ticks(i).map((t) => `<i style="left:${t}%"></i>`).join('')}</span>` : ''}</span></a>
     ${note || ''}<button class="keep" data-save="${esc(i.id)}" aria-pressed="${!!saved[i.id]}" aria-label="Save ${esc(i.name)}">${icon.save}</button>`
   return el
@@ -138,11 +138,12 @@ function discover(s) {
 const stock = (o) => o.stock === 'in' ? 'In stock' : o.stock === 'out' ? 'Out of stock' : 'Stock not shown'
 function gadget(i) {
   const shops = i.offers.length, gap = i.high - i.low
-  const cheapest = i.priced.filter((o) => o.price === i.low)
+  const cheapest = i.live.filter((o) => o.price === i.low)
   const at = cheapest.length === 1 ? shopName(cheapest[0].shop) : cheapest.length === 2 ? cheapest.map((o) => shopName(o.shop)).join(' and ') : `${cheapest.length} shops`
   const line = !i.priced.length ? 'No shop shows a price. Open one to ask.'
-    : i.priced.length === 1 ? (shops === 1 ? 'The only shop we found it in.' : 'The only shop that shows a price.')
-      : gap ? `Lowest of ${i.priced.length} prices. The highest is ${taka(gap)} more.` : `The same price in ${i.priced.length} shops.`
+    : i.gone ? (shops === 1 ? 'Out of stock in the only shop we found it in.' : 'Out of stock in every shop.')
+      : i.live.length === 1 ? (shops === 1 ? 'The only shop we found it in.' : i.priced.length === 1 ? 'The only shop that shows a price.' : 'The only shop with a price that is not out of stock.')
+        : gap ? `Lowest of ${i.live.length} prices. The highest is ${taka(gap)} more.` : `The same price in ${i.live.length} shops.`
   const issue = `${REPO}/issues/new?title=${encodeURIComponent('Wrong match: ' + i.name)}&body=${encodeURIComponent(`${i.name}\n${location.href}\n\nWhich shop's product is different?\n`)}`
   main.innerHTML = `<a class="back" href="./" data-back>${icon.back}All gadgets</a>
   <article class="gadget"><div class="big">${photo(i, true)}</div><div class="facts">
@@ -150,11 +151,12 @@ function gadget(i) {
     <div><p class="lowest">${i.low ? `${taka(i.low)} at ${esc(at)}` : 'Ask the shop'}</p><p class="quiet">${line}</p></div>
     <div class="acts"><button class="btn" data-save="${esc(i.id)}" aria-pressed="${!!saved[i.id]}">${icon.save}<span>${saved[i.id] ? 'Saved' : 'Save'}</span></button><button class="btn" data-copy>Copy link</button></div>
     <ul class="rows" aria-label="Shops that sell it">${i.offers.map((o) => {
+      const off = !i.live.includes(o)
       const more = o.price && o.price - i.low
       const old = o.seen < data.read ? `, read ${day(o.seen)}` : ''
-      const note = !o.price ? '' : i.priced.length < 2 ? '' : more ? `${taka(more)} more` : 'Lowest'
+      const note = off || i.live.length < 2 ? '' : more ? `${taka(more)} more` : 'Lowest'
       const was = o.before && o.moved === data.read ? `${taka(Math.abs(o.before - o.price))} ${o.before > o.price ? 'less' : 'more'} than last time` : ''
-      return `<li${i.priced.length > 1 && o.price === i.low ? ' class="cheap"' : ''}><a href="${esc(o.url)}" target="_blank" rel="noopener nofollow"><span><strong>${esc(shopName(o.shop))}</strong><span class="small listed" title="${esc(o.name)}">${esc(o.name)}</span></span>
+      return `<li${off && o.stock === 'out' ? ' class="off"' : i.live.length > 1 && o.price === i.low ? ' class="cheap"' : ''}><a href="${esc(o.url)}" target="_blank" rel="noopener nofollow"><span><strong>${esc(shopName(o.shop))}</strong><span class="small listed" title="${esc(o.name)}">${esc(o.name)}</span></span>
         <span class="small stock">${stock(o)}${old}</span>
         <span class="ask">${o.price ? `<b>${taka(o.price)}${o.max ? ' and up' : ''}</b>` : '<span class="quiet">No price</span>'}${note ? `<span class="small${more ? '' : ' least'}">${note}</span>` : ''}${was ? `<span class="small">${was}</span>` : ''}</span>
         <span class="go"><span>Open shop</span>${icon.out}</span></a></li>`

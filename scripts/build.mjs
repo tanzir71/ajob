@@ -43,7 +43,8 @@ const items = groups.map((g) => {
     const c = perShop.get(o.shop)
     if (!c || (o.price ?? Infinity) < (c.price ?? Infinity) || (!c.img && o.img && o.price === c.price)) perShop.set(o.shop, { ...o, img: o.img || c?.img })
   }
-  const list = [...perShop.values()].sort((a, b) => (a.price ?? 1e12) - (b.price ?? 1e12) || a.shop.localeCompare(b.shop))
+  // What can be bought comes first, then what is out of stock, each from the lowest price up.
+  const list = [...perShop.values()].sort((a, b) => (a.stock === 'out') - (b.stock === 'out') || (a.price ?? 1e12) - (b.price ?? 1e12) || a.shop.localeCompare(b.shop))
   const ids = [...new Set(g.map((o) => oldId.get(o.url)).filter(Boolean))]
   const cat = CATEGORIES.map(([id]) => id).sort((a, b) => g.filter((o) => o.cat === b).length - g.filter((o) => o.cat === a).length)[0]
   return { ids, cat, list, name: title(g.map((o) => o.name)), all: g }
@@ -63,7 +64,7 @@ const out = items.map((it) => {
   const priced = it.list.filter((o) => o.price)
   const img = it.list.map((o) => o.img).filter(Boolean)
   const first = it.all.reduce((m, o) => (o.first < m ? o.first : m), '9')
-  const score = (img.length ? 2 : 0) + (priced.length ? 0.6 : 0) + Math.min(it.list.length - 1, 3) * 0.22 + hash(it.id + date) * 0.9
+  const score = (img.length ? 2 : 0) + (priced.length ? 0.6 : 0) + Math.min(it.list.length - 1, 3) * 0.22 + hash(it.id + date) * 0.9 - (it.list.every((o) => o.stock === 'out') ? 1.5 : 0)
   return {
     id: it.id, name: over.names[it.id] || it.name, cat: it.cat, first, score,
     ...(img.length ? { img: [...new Set(img)].slice(0, 3) } : {}),
@@ -92,7 +93,7 @@ for (const i of mixed) delete i.score
 const lowest = {}, count = {}
 for (const i of mixed) {
   for (const o of i.offers) count[o.shop] = (count[o.shop] || 0) + 1
-  const p = i.offers.filter((o) => o.price)
+  const p = i.offers.filter((o) => o.price && o.stock !== 'out')
   if (p.length > 1 && p[0].price < p.at(-1).price) for (const o of p.filter((o) => o.price === p[0].price)) lowest[o.shop] = (lowest[o.shop] || 0) + 1
 }
 const lastRead = {}
@@ -107,5 +108,5 @@ fs.writeFileSync(path.join(ROOT, 'data/catalogue.json'),
 
 const multi = mixed.filter((i) => i.offers.length > 1)
 console.log(`${mixed.length} gadgets from ${Object.keys(count).length} shops, ${multi.length} in several shops, ${mixed.filter((i) => i.img).length} with a photo`)
-const odd = multi.filter((i) => { const p = i.offers.filter((o) => o.price).map((o) => o.price); return p.length > 1 && p.at(-1) > p[0] * 1.7 })
+const odd = multi.filter((i) => { const p = i.offers.filter((o) => o.price).map((o) => o.price); return p.length > 1 && Math.max(...p) > Math.min(...p) * 1.7 })
 if (odd.length) console.log(`\nWide price gaps. Open both pages: is it the same product and are both prices right?\n` + odd.map((i) => `${i.name}\n` + i.offers.map((o) => `   ${o.price} ${o.name}  ${o.url}`).join('\n')).join('\n'))

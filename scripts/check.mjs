@@ -18,7 +18,7 @@ for (const i of c.items) {
   ids.add(i.id)
   if (!i.name || !cats.has(i.cat) || !i.offers.length) bad.push(`gadget ${i.id} incomplete`)
   if (new Set(i.offers.map((o) => o.shop)).size !== i.offers.length) bad.push(`gadget ${i.id} has a shop twice`)
-  const p = i.offers.map((o) => o.price ?? Infinity)
+  const p = i.offers.map((o) => (o.stock === 'out' ? 1e9 : 0) + (o.price ?? 1e8))
   if (p.some((x, n) => n && x < p[n - 1])) bad.push(`gadget ${i.id} prices out of order`)
   for (const o of i.offers) {
     if (!shopIds.has(o.shop)) bad.push(`gadget ${i.id} unknown shop ${o.shop}`)
