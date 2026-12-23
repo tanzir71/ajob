@@ -1,6 +1,8 @@
 {
  "name": "ajob",
  "private": true,
+ "description": "Find unusual gadgets sold in Bangladesh, compare what each shop charges, and save favourites in your browser.",
+ "homepage": "https://tanzir71.github.io/ajob/",
  "type": "module",
  "license": "MIT",
  "scripts": {
