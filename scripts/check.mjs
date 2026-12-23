@@ -1,8 +1,10 @@
 // Stops a broken week from reaching the page. Run it before every push.
-import { read, exists, CATEGORIES } from './common.mjs'
+import { read, exists, CATEGORIES, daysBetween } from './common.mjs'
 
 const bad = []
 const c = read('data/catalogue.json'), shops = read('data/shops.json'), offers = read('data/offers.json'), over = read('data/overrides.json')
+const fresh = c.items.filter((i) => i.since && daysBetween(i.since, c.read) <= 14).length
+if (fresh > c.items.length * 0.2) bad.push(`${fresh} gadgets count as just on sale. Did a shop move its site, or did offers.json lose its first dates?`)
 const ids = new Set(), shopIds = new Set(), cats = new Set(CATEGORIES.map(([id]) => id))
 const STATES = ['read', 'stay-out', 'no-answer', 'no-products', 'not-yet', 'marketplace', 'nothing-fits', 'old-prices', 'closed']
 for (const s of shops) {
@@ -25,8 +27,10 @@ for (const i of c.items) {
     if (!/^https:\/\//.test(o.url)) bad.push(`gadget ${i.id} link`)
     if (o.price !== null && !(Number.isInteger(o.price) && o.price >= 20 && o.price < 2e6)) bad.push(`gadget ${i.id} price ${o.price} at ${o.shop}`)
   }
+  for (const k of ['first', 'since', 'cut', 'back']) if (i[k] && !(/^\d{4}-\d\d-\d\d$/.test(i[k]) && i[k] <= c.read)) bad.push(`gadget ${i.id} ${k} ${i[k]}`)
   for (const u of i.img || []) if (!/^https:\/\//.test(u)) bad.push(`gadget ${i.id} photo`)
 }
+for (const o of offers) if (!o.first || o.first > o.seen) bad.push(`offer without a first date ${o.url}`)
 const urls = new Set(offers.map((o) => o.url))
 for (const [k, list] of [['same', over.same], ['different', over.different]]) for (const p of list) if (p.length !== 2) bad.push(`overrides ${k} needs pairs`)
 for (const x of over.skip) if (!x.url || !x.why) bad.push('overrides skip needs url and why')

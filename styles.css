@@ -80,6 +80,10 @@ main:focus { outline: 0; }
 .keep { position: absolute; top: 10px; right: 10px; width: 32px; height: 32px; display: grid; place-items: center; border-radius: 50%; background: #FFFFFF; color: #14171A; }
 .keep:hover { background: #E8EAEC; }
 .keep[aria-pressed=true], .keep[aria-pressed=true]:hover { background: #14171A; color: #FFFFFF; }
+.new { position: absolute; top: 14px; left: 12px; height: 24px; padding: 0 9px; border-radius: 12px; background: #FFFFFF; color: #0A7548; font-size: 12.5px; line-height: 24px; font-weight: 500; }
+.intro .small a { color: var(--low); font-weight: 500; line-height: 24px; }
+.intro .small a:hover { text-decoration: underline; text-underline-offset: 3px; }
+.memory { padding-top: 0; }
 [aria-pressed=true] svg path { fill: currentColor; }
 .since { padding: 0 12px 14px; font-size: 12.5px; line-height: 17px; color: var(--ink-2); }
 .less, .least { color: var(--low); }
@@ -175,6 +179,7 @@ td a:hover { color: var(--ink); text-decoration: underline; text-underline-offse
   .about { padding: 8px 10px 12px; gap: 6px; }
   .since { padding: 0 10px 12px; }
   .cost { flex-wrap: wrap; column-gap: 8px; row-gap: 0; }
+  .new { top: 12px; left: 8px; }
   .keep { top: 6px; right: 6px; width: 36px; height: 36px; }
   .intro { min-height: 0; gap: 16px; padding: 4px 0 8px; }
   .intro h1 { font-size: 17px; line-height: 22px; }

@@ -10,6 +10,6 @@
   "merge": "node scripts/merge.mjs",
   "build": "node scripts/build.mjs",
   "check": "node scripts/check.mjs",
-  "test": "node --test scripts/ajob.test.mjs"
+  "test": "node --test scripts/ajob.test.mjs scripts/feed.test.mjs"
  }
 }

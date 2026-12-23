@@ -2,7 +2,7 @@
 //   node scripts/week.mjs status | claim <runner-label> | finish <runner-label>
 // Exit codes: 0 go on, 1 failed, 3 this week is done, 4 another run holds it.
 import { execFileSync } from 'node:child_process'
-import { ROOT, read, write, exists, weekId, today } from './common.mjs'
+import { ROOT, read, write, exists, weekId, today, daysBetween } from './common.mjs'
 
 const git = (...a) => execFileSync('git', a, { cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim()
 const [cmd = 'status', runner] = process.argv.slice(2)
@@ -38,7 +38,7 @@ if (cmd === 'finish') {
   const seen = offers.filter((o) => o.seen === date)
   const sum = {
     read: date, shops: new Set(seen.map((o) => o.shop)).size, prices: seen.length, gadgets: c.items.length,
-    new: c.items.filter((i) => i.first === date).length, inSeveralShops: c.items.filter((i) => i.offers.length > 1).length,
+    new: c.items.filter((i) => i.first === date).length, justOnSale: c.items.filter((i) => i.since && daysBetween(i.since, date) <= 14).length, inSeveralShops: c.items.filter((i) => i.offers.length > 1).length,
     cheaper: seen.filter((o) => o.hist?.length > 1 && o.hist.at(-1)[0] === date && o.hist.at(-1)[1] < o.hist.at(-2)[1]).length,
     dearer: seen.filter((o) => o.hist?.length > 1 && o.hist.at(-1)[0] === date && o.hist.at(-1)[1] > o.hist.at(-2)[1]).length,
   }

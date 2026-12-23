@@ -7,6 +7,7 @@ Find unusual gadgets sold in Bangladesh, compare what each shop charges, and sav
 [![The front page of Ajob: photos of gadgets with their lowest price and the number of shops that sell them](docs/wall.png)](https://tanzir71.github.io/ajob/)
 
 - **Browse:** smart rings, retro handhelds, pocket projectors, tiny tools, robot kits and other things you don't see in every shop.
+- **Come back:** gadgets that just went on sale lead the feed, and what you have already seen makes way for the rest. What is new since your last visit is marked.
 - **Compare:** one gadget, every shop we found it in, the cheapest one in stock on top, and a link to each shop's own page.
 - **Save:** press the bookmark. Saves stay in your browser, with no account, and show when a price has changed since you saved.
 - **Search and filter:** by gadget, brand or shop, by kind, by price, or by the biggest price gap.
@@ -36,6 +37,10 @@ Each week the shop pages are read and the result is pushed to `main`:
 3. `scripts/merge.mjs` adds the lines to `data/offers.json` and flags prices that halved or doubled.
 4. `scripts/build.mjs` groups the same product from different shops and writes `data/catalogue.json`, the file that the page loads.
 5. `scripts/check.mjs` stops a broken week from reaching the page.
+
+The feed (`lib/feed.mjs`) gives a gadget that just went on sale the most weight, and that fades over weeks. A clear price drop or a return to stock counts a little. No kind, category or shop may fill the screen. The page then lowers what you have seen, and leans a little to what you open and save. All of that stays in your browser (`lib/visits.mjs`), and the Saved page has a button to forget it.
+
+How new a gadget is comes from the day its shop uploaded the photo and from the week a scan first saw it (`lib/listed.mjs`). Old stock in a shop that is read for the first time does not count as new.
 
 Matching (`lib/match.mjs`) is strict on purpose: a missed match costs a comparison, a wrong one shows a false price.
 

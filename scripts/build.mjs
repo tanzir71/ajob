@@ -6,6 +6,8 @@ import path from 'node:path'
 import { ROOT } from './common.mjs'
 import { parts, isSame, kinds } from '../lib/match.mjs'
 import { title, slug } from '../lib/name.mjs'
+import { arrivals, since } from '../lib/listed.mjs'
+import { feed } from '../lib/feed.mjs'
 
 const KEEP_DAYS = 35 // an offer that no scan has seen for five weeks is dropped from the page
 const arg = process.argv.find((a) => a.startsWith('--date='))?.slice(7)
@@ -20,7 +22,10 @@ const shows = (u) => u && !(over.noPhoto || []).some((x) => u.startsWith(x))
 const tiny = (u) => /\/xxsmall-|bme\.com\.bd\/uploads\/products\/meta\//.test(u)
 const skip = new Set(over.skip.map((x) => x.url))
 const live = offers.filter((o) => !skip.has(o.url) && daysBetween(o.seen, date) <= KEEP_DAYS)
-for (const o of live) { o.k = parts(o.name); o.cat = over.category[o.url] || o.cat }
+for (const o of offers) o.k = parts(o.name)
+for (const o of live) o.cat = over.category[o.url] || o.cat
+// Offers that left the page still count for a gadget's age: a shop that puts one up again has nothing new.
+const away = offers.filter((o) => !skip.has(o.url) && !live.includes(o)), when = arrivals(offers)
 
 const pair = (list) => list.flatMap(([a, b]) => [`${a} ${b}`, `${b} ${a}`])
 const joined = new Set(pair(over.same)), apart = new Set(pair(over.different))
@@ -44,7 +49,8 @@ const items = groups.map((g) => {
   const perShop = new Map()
   for (const o of g) {
     const c = perShop.get(o.shop)
-    if (!c || (o.price ?? Infinity) < (c.price ?? Infinity) || (!c.img && o.img && o.price === c.price)) perShop.set(o.shop, { ...o, img: o.img || c?.img })
+    // A listing that the shop's last reading no longer showed gives way to one that it did, after a change of address for example.
+    if (!c || o.seen > c.seen || (o.seen === c.seen && ((o.price ?? Infinity) < (c.price ?? Infinity) || (!c.img && o.img && o.price === c.price)))) perShop.set(o.shop, { ...o, img: o.img || c?.img })
   }
   // What can be bought comes first, then what is out of stock, each from the lowest price up.
   const list = [...perShop.values()].sort((a, b) => (a.stock === 'out') - (b.stock === 'out') || (a.price ?? 1e12) - (b.price ?? 1e12) || a.shop.localeCompare(b.shop))
@@ -61,15 +67,26 @@ for (const it of items) {
 }
 for (const k of Object.keys(alias)) if (used.has(k)) delete alias[k]
 
-// The mixed order: several shops and a photo first, one category after another so that no kind floods the page.
-const hash = (s) => { let h = 2166136261; for (const c of s) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return (h >>> 0) / 2 ** 32 }
+// What changed lately at the lowest price: a real drop (5% or more, to the lowest in three months), or back in stock.
+function changes(list) {
+  const buy = list.filter((o) => o.price && o.stock !== 'out')
+  if (!buy.length) return {}
+  const best = buy[0], h = best.hist || [], old = h.filter(([d], n) => n < h.length - 1 && (daysBetween(d, date) <= 92 || n === h.length - 2)).map(([, p]) => p)
+  const others = buy.slice(1).map((o) => o.price)
+  const cut = old.length && best.price <= Math.min(...old, ...others) * 0.95 ? h.at(-1)[0] : null
+  const back = list.every((o) => o === best || o.stock === 'out') && best.back ? best.back : null
+  return { ...(cut && daysBetween(cut, date) <= 28 ? { cut } : {}), ...(back && daysBetween(back, date) <= 28 ? { back } : {}) }
+}
+
+// How good a find it is, whoever looks: a photo and a price first, then how many shops, then stock.
 const out = items.map((it) => {
-  const priced = it.list.filter((o) => o.price)
   const img = it.list.map((o) => o.img).filter(shows).sort((a, b) => tiny(a) - tiny(b))
-  const first = it.all.reduce((m, o) => (o.first < m ? o.first : m), '9')
-  const score = (img.length ? (tiny(img[0]) ? 1 : 2) : 0) + (priced.length ? 0.6 : 0) + Math.min(it.list.length - 1, 3) * 0.22 + hash(it.id + date) * 0.9 - (it.list.every((o) => o.stock === 'out') ? 1.5 : 0)
+  const gone = away.filter((o) => it.all.every((x) => isSame(x.k, o.k) && !apart.has(`${x.url} ${o.url}`)))
+  const first = [...it.all, ...gone].reduce((m, o) => (o.first < m ? o.first : m), '9')
+  const day = since([...it.all, ...gone], when)
+  const q = (img.length ? (tiny(img[0]) ? -0.15 : 0) : -1.5) - (it.list.some((o) => o.price) ? 0 : 0.4) - (it.list.every((o) => o.stock === 'out') ? 1.2 : 0) + Math.min(it.list.length - 1, 3) * 0.12
   return {
-    id: it.id, name: over.names[it.id] || it.name, cat: it.cat, first, score,
+    id: it.id, name: over.names[it.id] || it.name, cat: it.cat, first, ...(day ? { since: day } : {}), ...changes(it.list), q,
     ...(img.length ? { img: [...new Set(img)].slice(0, 3) } : {}),
     offers: it.list.map((o) => ({
       shop: o.shop, name: o.name, price: o.price, ...(o.max ? { max: o.max } : {}), ...(o.was ? { was: o.was } : {}),
@@ -78,20 +95,15 @@ const out = items.map((it) => {
   }
 })
 // The tenth smart lock is less of a find than the first, so each one of a kind steps back a little.
-const nth = {}
-for (const i of [...out].sort((a, b) => b.score - a.score)) for (const k of kinds(i.name)) { nth[k] = (nth[k] || 0) + 1; i.score -= Math.min(nth[k], 60) * 0.02 }
-const lanes = CATEGORIES.map(([id]) => out.filter((i) => i.cat === id).sort((a, b) => b.score - a.score))
-const mixed = []
-const total = out.length
-const pos = lanes.map(() => 0)
-while (mixed.length < total) {
-  for (const withPhoto of [true]) for (const [n, lane] of lanes.entries()) {
-    const take = lane.length > 200 ? 2 : 1
-    for (let t = 0; t < take; t++) if (pos[n] < lane.length) mixed.push(lane[pos[n]++])
-  }
+const nth = {}, hash = (s) => { let h = 2166136261; for (const c of s) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return h >>> 0 }
+for (const i of [...out].sort((a, b) => b.q - a.q || hash(a.id) - hash(b.id))) {
+  const k = [...kinds(i.name)]
+  if (k.length) i.kind = k
+  for (const x of k) { nth[x] = (nth[x] || 0) + 1; i.q -= Math.min(nth[x], 60) * 0.008 }
+  i.q = Math.round(i.q * 100) / 100
 }
-mixed.sort((a, b) => (b.img ? 1 : 0) - (a.img ? 1 : 0)) // stable: photos first
-for (const i of mixed) delete i.score
+// The order in the file is the feed of someone who was never here. Searches and equal prices keep to it.
+const mixed = feed(out, { today: date, seed: date })
 
 const lowest = {}, count = {}
 for (const i of mixed) {
@@ -110,6 +122,8 @@ fs.writeFileSync(path.join(ROOT, 'data/catalogue.json'),
   `{"read":${j(date)},"alias":${j(alias)},\n"shops":[\n${shopList.map(j).join(',\n')}\n],\n"items":[\n${mixed.map(j).join(',\n')}\n]}\n`)
 
 const multi = mixed.filter((i) => i.offers.length > 1)
+const fresh = mixed.filter((i) => i.since && daysBetween(i.since, date) <= 14)
 console.log(`${mixed.length} gadgets from ${Object.keys(count).length} shops, ${multi.length} in several shops, ${mixed.filter((i) => i.img).length} with a photo`)
+console.log(`${fresh.length} went on sale in the last two weeks, ${mixed.filter((i) => i.cut === date).length} got clearly cheaper, ${mixed.filter((i) => i.back === date).length} are back in stock`)
 const odd = multi.filter((i) => { const p = i.offers.filter((o) => o.price).map((o) => o.price); return p.length > 1 && Math.max(...p) > Math.min(...p) * 1.7 })
 if (odd.length) console.log(`\nWide price gaps. Open both pages: is it the same product and are both prices right?\n` + odd.map((i) => `${i.name}\n` + i.offers.map((o) => `   ${o.price} ${o.name}  ${o.url}`).join('\n')).join('\n'))

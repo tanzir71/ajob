@@ -3,6 +3,7 @@
 // Each line: shop id|category id|name|price|old price|stock|image URL|product URL
 import fs from 'node:fs'
 import { read, writeLines, exists, today, CATEGORIES } from './common.mjs'
+import { photoDate } from '../lib/listed.mjs'
 
 const args = process.argv.slice(2)
 const date = args.find((a) => a.startsWith('--date='))?.slice(7) || today()
@@ -40,9 +41,13 @@ for (const f of files) {
     const prev = byUrl.get(url)
     if (prev?.price && lo && (lo < prev.price * 0.5 || lo > prev.price * 2)) jumps.push(`${name} at ${s.name}: ${prev.price} -> ${lo}  ${url}`)
     const o = prev || { shop, first: date, url }
+    if (prev?.stock === 'out' && stock === 'in') o.back = date
     Object.assign(o, { cat: prev?.cat || cat, name, price: lo, seen: date })
     for (const [k, v] of [['max', hi], ['was', old], ['stock', ['in', 'out'].includes(stock) ? stock : null]]) { if (v) o[k] = v; else delete o[k] }
     if (img) o.img = img.replaceAll(' ', '%20')
+    // The earliest upload date of its photo stays on file, also when the shop changes the photo later.
+    const up = photoDate(o.img)
+    if (up && !(o.up <= up)) o.up = up
     // The history only grows when the price moves.
     if (lo && o.hist?.at(-1)?.[1] !== lo) {
       o.hist = o.hist || []

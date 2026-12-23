@@ -1,4 +1,5 @@
-import { PRICES, SORTS, taka, day, ready, choose, ticks, mend, since } from './lib/page.mjs?v=3'
+import { PRICES, SORTS, taka, day, ready, choose, ticks, mend, since } from './lib/page.mjs?v=4'
+import { visit } from './lib/visits.mjs?v=1'
 
 const CATS = [['', 'Everything'], ['wear', 'Wear'], ['play', 'Play'], ['desk', 'Desk'], ['camera', 'Camera'], ['home', 'Home'], ['tools', 'Tools'], ['travel', 'Travel'], ['sound', 'Sound'], ['read', 'Read'], ['care', 'Care'], ['kitchen', 'Kitchen'], ['maker', 'Make']]
 const MORE = { wear: 'More to wear', play: 'More to play with', desk: 'More for the desk', camera: 'More for the camera', home: 'More for the home', tools: 'More tools', travel: 'More for the road', sound: 'More for listening', read: 'More for reading and writing', care: 'More for body care', kitchen: 'More for the kitchen', maker: 'More to make and build' }
@@ -13,7 +14,7 @@ const icon = {
   shut: '<svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16"><path d="m4 4 8 8M12 4l-8 8"/></svg>',
   back: '<svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16"><path d="M9.500 4 5.500 8l4 4"/></svg>',
 }
-let data, saved = {}, wall = null
+let data, saved = {}, wall = null, me = null
 
 /* ---------- saves, kept in this browser only ---------- */
 const KEY = 'ajob.saved'
@@ -39,8 +40,10 @@ const say = (t) => { live.textContent = ''; requestAnimationFrame(() => { live.t
 /* ---------- address: everything on screen has a link ---------- */
 const here = () => Object.fromEntries(new URLSearchParams(location.search))
 const link = (o) => { const p = new URLSearchParams(Object.entries(o).filter(([, v]) => v)); const s = p.toString(); return s ? '?' + s : './' }
-const places = new Map() // how far down each page was
-function remember() { places.set(location.search, { y: scrollY, n: wall?.shown || 0 }) }
+const places = new Map() // how far down each page was, kept for this tab so that a reload holds its place
+try { for (const [k, v] of JSON.parse(sessionStorage.getItem('ajob.places') || '[]')) places.set(k, v) } catch { /* no storage */ }
+const keepPlaces = () => { try { sessionStorage.setItem('ajob.places', JSON.stringify([...places].slice(-20))) } catch { /* no storage */ } }
+function remember() { places.delete(location.search); places.set(location.search, { y: scrollY, n: wall?.shown || 0 }) }
 function go(url, replace) {
   remember()
   history[replace ? 'replaceState' : 'pushState']({}, '', url)
@@ -56,8 +59,9 @@ const price = (i) => i.low ? taka(i.low) : 'Ask the shop'
 function tile(i, note) {
   const n = i.offers.length
   const el = document.createElement('article')
+  el.dataset.id = i.id
   el.className = `tile${n >= 4 ? ' shops-4' : n >= 2 ? ' shops-2' : ''}`
-  el.innerHTML = `<a href="${esc(link({ g: i.id }))}" data-go><span class="photo">${photo(i)}</span>
+  el.innerHTML = `<a href="${esc(link({ g: i.id }))}" data-go><span class="photo">${photo(i)}</span>${me?.fresh.has(i.id) ? '<span class="new">New</span>' : ''}
     <span class="about"><span class="name">${esc(i.name)}</span>
     <span class="cost"><b>${price(i)}</b><span>${i.gone ? 'Out of stock' : n > 1 ? `${n} shops` : esc(shopName(i.offers[0].shop))}</span></span>
     ${i.high > i.low ? `<span class="strip" aria-hidden="true">${ticks(i).map((t) => `<i style="left:${t}%"></i>`).join('')}</span>` : ''}</span></a>
@@ -65,8 +69,23 @@ function tile(i, note) {
   return el
 }
 
+/* ---------- what has been on screen: more than half of a tile, for a second ---------- */
+const waiting = new Map()
+let writing
+const look = 'IntersectionObserver' in window && new IntersectionObserver((list) => {
+  for (const e of list) {
+    const id = e.target.dataset.id
+    clearTimeout(waiting.get(id)); waiting.delete(id)
+    if (e.isIntersecting) waiting.set(id, setTimeout(() => {
+      waiting.delete(id); look.unobserve(e.target)
+      if (document.hidden || !e.target.isConnected) return
+      if (me?.see(id)) { clearTimeout(writing); writing = setTimeout(() => me.write(), 1500) }
+    }, 1000))
+  }
+}, { threshold: 0.6 })
+
 /* ---------- the wall: tiles keep their reading order, only their place is worked out ---------- */
-function makeWall(items, { intro, note, min = 0 } = {}) {
+function makeWall(items, { intro, note, min = 0, watch = false } = {}) {
   const el = document.createElement('div')
   el.className = 'wall'
   const w = { el, shown: 0, heights: [], cols: 0 }
@@ -90,7 +109,7 @@ function makeWall(items, { intro, note, min = 0 } = {}) {
   }
   const add = (n) => {
     const from = el.children.length
-    for (const i of items.slice(w.shown, w.shown + n)) el.append(tile(i, note?.(i)))
+    for (const i of items.slice(w.shown, w.shown + n)) { const t = tile(i, note?.(i)); el.append(t); if (watch && look) look.observe(t) }
     w.shown = Math.min(items.length, w.shown + n)
     place(from)
   }
@@ -113,7 +132,8 @@ function makeWall(items, { intro, note, min = 0 } = {}) {
 const pick = (name, label, list, now) => `<label class="pick"><select name="${name}" aria-label="${label}">${list.map(([v, t]) => `<option value="${v}"${v === (now || '') ? ' selected' : ''}>${t}</option>`).join('')}</select>${icon.down}</label>`
 
 function discover(s) {
-  const items = choose(data.items, { ...s, sort: s.sort })
+  // The visitor's own order is for looking around. A search or a chosen order stays as asked.
+  const items = choose(s.q || s.sort ? data.items : me.items, s)
   const narrowed = s.c || s.q || s.multi || s.price || s.sort
   const cat = CATS.find(([id]) => id === s.c)?.[1]
   main.innerHTML = `<div class="filters"><nav class="cats" aria-label="Kinds of gadgets">${CATS.map(([id, t]) => `<a href="${esc(link({ ...s, c: id }))}" data-go${id === (s.c || '') ? ' aria-current="page"' : ''}>${t}</a>`).join('')}</nav>
@@ -130,9 +150,9 @@ function discover(s) {
   if (!narrowed) {
     intro = document.createElement('div')
     intro.className = 'intro'
-    intro.innerHTML = `<h1>Unusual gadgets sold in Bangladesh, and what each shop asks for them.</h1><p class="small">Prices read every week, last on ${day(data.read)}</p>`
+    intro.innerHTML = `<h1>Unusual gadgets sold in Bangladesh, and what each shop asks for them.</h1><p class="small">Prices read every week, last on ${day(data.read)}${me.fresh.size ? `<br><a href="?sort=new" data-go>${me.fresh.size} new since ${day(me.since).replace(/ \d{4}$/, '')}</a>` : ''}</p>`
   }
-  wall = makeWall(items, { intro, min: places.get(location.search)?.n })
+  wall = makeWall(items, { intro, min: places.get(location.search)?.n, watch: true })
   main.append(wall.el)
   wall.start()
   if (narrowed) say(`${items.length} ${items.length === 1 ? 'gadget' : 'gadgets'}`)
@@ -175,6 +195,7 @@ panel.addEventListener('close', () => { if (touched) main.focus({ preventScroll:
 
 const stock = (o) => o.stock === 'in' ? 'In stock' : o.stock === 'out' ? 'Out of stock' : 'Stock not shown'
 function gadget(i) {
+  me.open(i.id)
   const shops = i.offers.length, gap = i.high - i.low
   const cheapest = i.live.filter((o) => o.price === i.low)
   const at = cheapest.length === 1 ? shopName(cheapest[0].shop) : cheapest.length === 2 ? cheapest.map((o) => shopName(o.shop)).join(' and ') : `${cheapest.length} shops`
@@ -204,7 +225,7 @@ function gadget(i) {
   for (const b of main.querySelectorAll('.btn[data-save]')) mark(b)
   // Same brand first, then others of the same kind that have a photo.
   const brand = i.name.split(' ')[0].toLowerCase()
-  const near = data.items.filter((x) => x !== i && x.cat === i.cat && x.img)
+  const near = me.items.filter((x) => x !== i && x.cat === i.cat && x.img)
   const like = [...near.filter((x) => x.name.toLowerCase().startsWith(brand + ' ')).slice(0, 8), ...near].filter((x, n, a) => a.indexOf(x) === n).slice(0, 20)
   if (like.length) {
     const more = document.createElement('section')
@@ -225,11 +246,14 @@ function savedPage() {
   main.innerHTML = `<div class="head"><div><h1 class="title">${ids.length ? `${ids.length} saved ${ids.length === 1 ? 'gadget' : 'gadgets'}` : 'Nothing saved yet'}</h1>
     <p>${ids.length ? `${sum ? `${taka(sum)} if you bought each at its lowest price. ` : ''}Kept in this browser only.` : 'Press the bookmark on a gadget to keep it here. Saves stay in this browser only, with no account.'}</p></div>
     <div class="acts">${ids.length ? '<button class="btn" data-file-out>Save to a file</button>' : ''}<button class="btn" data-file-in>Load from a file</button><input type="file" accept="application/json,.json" hidden></div></div>`
+  if (me.remembers()) main.insertAdjacentHTML('beforeend', '<p class="foot quiet memory">This browser also remembers which gadgets you have looked at, so that the feed shows you others first. <button class="plain" data-forget>Forget them</button></p>')
   if (gone.length) main.insertAdjacentHTML('beforeend', `<p class="foot quiet">No shop lists ${gone.map((id) => esc(saved[id].name)).join(', ')} any more. <button class="plain" data-drop>Remove ${gone.length === 1 ? 'it' : 'them'}</button></p>`)
   if (!items.length) return
+  const memory = $('.memory')
   wall = makeWall(items.reverse(), { note: (i) => { const s = since(i, saved[i.id]); return s ? `<p class="since${s.less ? ' less' : ''}">${s.text}</p>` : '' } })
   main.append(wall.el)
   wall.start()
+  if (memory) main.append(memory)
 }
 
 const WHY = { 'stay-out': 'Asks automatic readers to stay out', 'no-answer': 'Did not answer when we tried', 'no-products': 'Shows no products to a reader', 'not-yet': 'Not read yet', marketplace: 'Marketplace with many private sellers, left out on purpose', 'nothing-fits': 'Read, nothing unusual found', 'old-prices': 'Its prices look old', closed: 'Closed' }
@@ -278,6 +302,7 @@ document.addEventListener('click', async (e) => {
     return
   }
   if (e.target.closest('[data-clear]')) { box.value = ''; go('./') }
+  if (e.target.closest('[data-forget]')) { me.forget(); me = begin(); render(); say('Forgotten'); main.focus({ preventScroll: true }) }
   if (e.target.closest('[data-drop]')) { for (const id of Object.keys(saved)) if (!data.byId.has(id)) delete saved[id]; keepSaves(); render() }
   const copy = e.target.closest('[data-copy]')
   if (copy) {
@@ -331,11 +356,24 @@ addEventListener('popstate', () => { if (panel.open) { touched = false; panel.cl
 addEventListener('scroll', () => { clearTimeout(remember.t); remember.t = setTimeout(remember, 150) }, { passive: true })
 addEventListener('storage', (e) => { if (e.key === KEY) { loadSaves(); count(); document.querySelectorAll('[data-save]').forEach(mark) } })
 
+// Private windows and strict settings can refuse storage. The feed then works for the day, and nothing is remembered.
+function begin() { let store; try { store = localStorage } catch { store = { getItem() { return null }, setItem() { throw 0 }, removeItem() {} } } return visit(store, data, saved) }
+let going = false
+const leave = () => { if (going) return; remember(); keepPlaces(); me?.write() }
+addEventListener('pagehide', leave)
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) { leave(); return }
+  // A tab left open overnight starts a new visit, with this week's prices.
+  if (me && me.gap() > 6 * 3600e3 && !panel.open) { places.clear(); keepPlaces(); going = true; location.reload() } else me?.alive()
+})
+
 try {
   const r = await fetch('data/catalogue.json', { cache: 'no-cache' })
   if (!r.ok) throw new Error(r.status)
   data = ready(await r.json())
-  loadSaves(); count(); render()
+  loadSaves(); count()
+  me = begin()
+  render()
 } catch (err) {
   console.error(err)
   main.innerHTML = '<p class="wait">The gadgets did not load. Check the connection and try again.</p>'
