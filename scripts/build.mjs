@@ -4,7 +4,7 @@ import { read, exists, writeLines, today, daysBetween, CATEGORIES } from './comm
 import fs from 'node:fs'
 import path from 'node:path'
 import { ROOT } from './common.mjs'
-import { parts, isSame } from '../lib/match.mjs'
+import { parts, isSame, kinds } from '../lib/match.mjs'
 import { title, slug } from '../lib/name.mjs'
 
 const KEEP_DAYS = 35 // an offer that no scan has seen for five weeks is dropped from the page
@@ -73,6 +73,9 @@ const out = items.map((it) => {
     })),
   }
 })
+// The tenth smart lock is less of a find than the first, so each one of a kind steps back a little.
+const nth = {}
+for (const i of [...out].sort((a, b) => b.score - a.score)) for (const k of kinds(i.name)) { nth[k] = (nth[k] || 0) + 1; i.score -= Math.min(nth[k], 60) * 0.02 }
 const lanes = CATEGORIES.map(([id]) => out.filter((i) => i.cat === id).sort((a, b) => b.score - a.score))
 const mixed = []
 const total = out.length

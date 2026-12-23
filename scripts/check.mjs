@@ -4,7 +4,7 @@ import { read, exists, CATEGORIES } from './common.mjs'
 const bad = []
 const c = read('data/catalogue.json'), shops = read('data/shops.json'), offers = read('data/offers.json'), over = read('data/overrides.json')
 const ids = new Set(), shopIds = new Set(), cats = new Set(CATEGORIES.map(([id]) => id))
-const STATES = ['read', 'stay-out', 'no-answer', 'no-products', 'not-yet', 'marketplace', 'nothing-fits', 'closed']
+const STATES = ['read', 'stay-out', 'no-answer', 'no-products', 'not-yet', 'marketplace', 'nothing-fits', 'old-prices', 'closed']
 for (const s of shops) {
   if (shopIds.has(s.id)) bad.push(`shop ${s.id} twice`)
   shopIds.add(s.id)

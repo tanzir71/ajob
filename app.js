@@ -192,7 +192,7 @@ function savedPage() {
   wall.start()
 }
 
-const WHY = { 'stay-out': 'Asks automatic readers to stay out', 'no-answer': 'Did not answer when we tried', 'no-products': 'Shows no products to a reader', 'not-yet': 'Not read yet', marketplace: 'Marketplace with many private sellers, left out on purpose', 'nothing-fits': 'Read, nothing unusual found', closed: 'Closed' }
+const WHY = { 'stay-out': 'Asks automatic readers to stay out', 'no-answer': 'Did not answer when we tried', 'no-products': 'Shows no products to a reader', 'not-yet': 'Not read yet', marketplace: 'Marketplace with many private sellers, left out on purpose', 'nothing-fits': 'Read, nothing unusual found', 'old-prices': 'Its prices look old', closed: 'Closed' }
 function shopsPage() {
   const all = [...data.shops.values()], host = (u) => new URL(u).hostname.replace(/^www\./, '')
   const readOnes = all.filter((s) => s.state === 'read' && s.gadgets).sort((a, b) => b.gadgets - a.gadgets)

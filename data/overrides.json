@@ -14,9 +14,23 @@
   [
    "https://www.sumashtech.com/product/apple-airtag-2nd-gen",
    "https://gadgetandgear.com/product/apple-airtag-2nd-gen"
+  ],
+  [
+   "https://techshopbd.com/product/cheerlux-c9-android-wifi-led-projector-with-tv-port-3600-lumens",
+   "https://www.zymak.com.bd/cheerlux-c9-projector/"
+  ],
+  [
+   "https://techshopbd.com/product/cheerlux-c9-android-wifi-led-projector-with-tv-port-3600-lumens",
+   "https://www.megabuybd.com/cheerlux-c9-2800-lumens-mini-projector-with-built-in-tv-card"
+  ],
+  [
+   "https://smartxbd.com/product/tuya-bluetooth-smart-cabinet-drawer-lock-sx-cl02v2/",
+   "https://sas.automationsbd.com/product-details/tuya-bluetooth-smart-cabinet-drawer-lock-manual-key"
   ]
  ],
  "skip": [],
  "category": {},
- "names": {}
+ "names": {
+  "smart-door-lock-overview": "Tango M11 Smart Door Lock with 3D Face Recognition"
+ }
 }

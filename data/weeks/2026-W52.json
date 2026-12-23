@@ -1,6 +1,15 @@
 {
  "week": "2026-W52",
- "status": "claimed",
+ "status": "done",
  "by": "main",
- "startedAt": "2026-12-23T07:28:36Z"
+ "startedAt": "2026-12-23T07:28:36Z",
+ "finishedAt": "2026-12-23T08:20:13Z",
+ "read": "2026-12-23",
+ "shops": 81,
+ "prices": 1865,
+ "gadgets": 1533,
+ "new": 1533,
+ "inSeveralShops": 206,
+ "cheaper": 0,
+ "dearer": 0
 }
