@@ -1,0 +1,22 @@
+{
+ "note": "Choices made by hand. same and different hold pairs of product links. skip holds links to leave off the page, with a reason. category and names correct one gadget.",
+ "same": [
+  [
+   "https://www.bdtronics.com/flipper-zero.html",
+   "https://kathaltech.com/product/flipper-zero-portable-electronic-multi-tool-for-developers"
+  ]
+ ],
+ "different": [
+  [
+   "https://www.sumashtech.com/product/apple-airtag-2nd-gen",
+   "https://www.pickaboo.com/product-detail/apple-airtag-2nd-generation-1-pack"
+  ],
+  [
+   "https://www.sumashtech.com/product/apple-airtag-2nd-gen",
+   "https://gadgetandgear.com/product/apple-airtag-2nd-gen"
+  ]
+ ],
+ "skip": [],
+ "category": {},
+ "names": {}
+}

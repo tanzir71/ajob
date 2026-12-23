@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ajob: unusual gadgets sold in Bangladesh</title>
+<meta name="description" content="Unusual gadgets sold in Bangladesh, and what each shop asks for them. Prices from dozens of shops, read every week.">
+<meta name="theme-color" content="#F1F2F3" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#111315" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="assets/icon.svg" type="image/svg+xml">
+<link rel="preload" href="assets/fonts/onest.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="styles.css?v=1">
+</head>
+<body>
+<a class="skip" href="#main">Skip to the gadgets</a>
+<header class="top">
+  <a class="mark" href="./" data-go>Ajob <span lang="bn">আজব</span></a>
+  <form class="search" role="search">
+    <svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16"><circle cx="7" cy="7" r="4.3"/><path d="m10.3 10.3 3 3"/></svg>
+    <input type="search" name="q" placeholder="Search gadgets, brands or shops" aria-label="Search gadgets, brands or shops" autocomplete="off" spellcheck="false">
+  </form>
+  <nav class="links" aria-label="Pages">
+    <a href="?view=shops" data-go>Shops</a>
+    <a href="?view=saved" data-go class="saved-link"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16"><path d="M4 2.5h8a.8.8 0 0 1 .8.8v10.2L8 10.4l-4.8 3.1V3.3A.8.8 0 0 1 4 2.5Z"/></svg><span class="word">Saved</span> <span class="count"></span></a>
+  </nav>
+</header>
+<main id="main" tabindex="-1"><p class="wait">Loading the gadgets</p></main>
+<p class="live" role="status" aria-live="polite"></p>
+<noscript><p class="wait">This page needs JavaScript to show the gadgets.</p></noscript>
+<script type="module" src="app.js?v=1"></script>
+</body>
+</html>
