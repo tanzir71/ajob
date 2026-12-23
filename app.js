@@ -10,6 +10,7 @@ const icon = {
   save: '<svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16"><path d="M4 2.5h8a.8.8 0 0 1 .8.8v10.2L8 10.4l-4.8 3.1V3.3A.8.8 0 0 1 4 2.5Z"/></svg>',
   down: '<svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16"><path d="m4.5 6.5 3.5 3.5 3.5-3.5"/></svg>',
   out: '<svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16"><path d="M6 4h6v6M12 4l-7.500 7.500"/></svg>',
+  shut: '<svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16"><path d="m4 4 8 8M12 4l-8 8"/></svg>',
   back: '<svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16"><path d="M9.500 4 5.500 8l4 4"/></svg>',
 }
 let data, saved = {}, wall = null
@@ -118,7 +119,9 @@ function discover(s) {
   main.innerHTML = `<div class="filters"><nav class="cats" aria-label="Kinds of gadgets">${CATS.map(([id, t]) => `<a href="${esc(link({ ...s, c: id }))}" data-go${id === (s.c || '') ? ' aria-current="page"' : ''}>${t}</a>`).join('')}</nav>
     <div class="tune"><label class="check"><input type="checkbox" name="multi"${s.multi ? ' checked' : ''}>In several shops</label>${pick('price', 'Price', PRICES, s.price)}${pick('sort', 'Order', SORTS, s.sort)}</div></div>
     ${narrowed ? `<p class="found"><span>${items.length.toLocaleString('en-US')} ${items.length === 1 ? 'gadget' : 'gadgets'}${s.c && cat ? ` in ${cat}` : ''}${s.q ? ` for “${esc(s.q)}”` : ''}</span><button class="plain" data-clear>Show everything</button></p>` : '<h2 class="live">Gadgets</h2>'}`
-  $('.cats [aria-current]')?.scrollIntoView({ block: 'nearest', inline: 'center' })
+  const row = $('.cats'), on = $('[aria-current]', row)
+  if (on) row.scrollLeft = on.offsetLeft - row.offsetLeft - (row.clientWidth - on.offsetWidth) / 2
+  watchFilters(s, items.length)
   if (!items.length) {
     main.insertAdjacentHTML('beforeend', `<p class="wait">${s.sort === 'drop' ? 'No price went down in the last reading.' : 'No gadget fits that. Try fewer words or another price.'}</p>`)
     return
@@ -134,6 +137,41 @@ function discover(s) {
   wall.start()
   if (narrowed) say(`${items.length} ${items.length === 1 ? 'gadget' : 'gadgets'}`)
 }
+
+/* ---------- the filter button: there once the page's own filters have scrolled away ---------- */
+const fab = $('.fab'), panel = $('.panel')
+const TUNES = ['c', 'price', 'sort', 'multi']
+let eye, touched = false
+function watchFilters(s, found) {
+  const n = TUNES.filter((k) => s[k]).length
+  $('.n', fab).textContent = n || ''
+  fab.setAttribute('aria-label', n ? `Filters, ${n} on` : 'Filters')
+  eye?.disconnect()
+  eye = new IntersectionObserver(([e]) => fab.classList.toggle('on', !e.isIntersecting && e.boundingClientRect.top < 0))
+  eye.observe($('.filters'))
+  for (const a of panel.querySelectorAll('.kinds button')) a.setAttribute('aria-pressed', a.value === (s.c || ''))
+  for (const k of ['price', 'sort']) { const e = panel.querySelector(`[name=${k}]`); e.value = s[k] || ''; e.classList.toggle('set', !!s[k]) }
+  panel.querySelector('[name=multi]').checked = !!s.multi
+  $('[data-reset]', panel).hidden = !n
+  $('.show', panel).textContent = found ? `Show ${found.toLocaleString('en-US')} ${found === 1 ? 'gadget' : 'gadgets'}` : 'No gadget fits that'
+}
+function noFilters() { eye?.disconnect(); fab.classList.remove('on'); if (panel.open) panel.close() }
+// One visit to the panel is one step back, however many filters change in it.
+function tune(o) { go(link({ ...here(), ...o }), touched); touched = true; scrollTo(0, 0) }
+$('.kinds', panel).innerHTML = CATS.map(([id, t]) => `<button type="button" value="${id}">${t}</button>`).join('')
+$('.lines', panel).innerHTML = `<label><span>Price</span>${pick('price', 'Price', PRICES).replace(/^<label|label>$/g, (t) => t.replace('label', 'span'))}</label>
+  <label><span>Order</span>${pick('sort', 'Order', SORTS).replace(/^<label|label>$/g, (t) => t.replace('label', 'span'))}</label>
+  <label class="check"><span>In several shops</span><input type="checkbox" name="multi"></label>`
+$('[data-shut]', panel).innerHTML = icon.shut
+fab.addEventListener('click', () => { touched = false; panel.showModal(); $('.show', panel).focus({ preventScroll: true }) })
+panel.addEventListener('click', (e) => {
+  if (e.target === panel || e.target.closest('[data-shut]')) panel.close()
+  const k = e.target.closest('.kinds button')
+  if (k) tune({ c: k.value })
+  if (e.target.closest('[data-reset]')) { tune({ c: '', price: '', sort: '', multi: '' }); $('.show', panel).focus() }
+})
+panel.addEventListener('change', (e) => { e.stopPropagation(); tune({ [e.target.name]: e.target.type === 'checkbox' ? (e.target.checked ? '1' : '') : e.target.value }) })
+panel.addEventListener('close', () => { if (touched) main.focus({ preventScroll: true }) })
 
 const stock = (o) => o.stock === 'in' ? 'In stock' : o.stock === 'out' ? 'Out of stock' : 'Stock not shown'
 function gadget(i) {
@@ -212,6 +250,7 @@ function shopsPage() {
 function render(top) {
   wall?.stop(); wall = null
   const s = here()
+  if (s.g || s.view) noFilters()
   if (document.activeElement !== box) box.value = s.q || ''
   let i = s.g && (data.byId.get(s.g) || data.byId.get(data.alias[s.g]))
   let name = 'Ajob: unusual gadgets sold in Bangladesh'
@@ -275,7 +314,11 @@ box.addEventListener('input', () => {
   typing = setTimeout(() => { const s = here(); const q = box.value.trim(); go(link(s.g || s.view ? { q } : { ...s, q }), !!s.q && !s.g && !s.view); scrollTo(0, 0) }, 220)
 })
 $('.search').addEventListener('submit', (e) => { e.preventDefault(); box.blur() })
-document.addEventListener('keydown', (e) => { if (e.key === '/' && !/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)) { e.preventDefault(); box.focus() } })
+document.addEventListener('keydown', (e) => { 
+  if (e.metaKey || e.ctrlKey || e.altKey || panel.open || /INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)) return
+  if (e.key === '/') { e.preventDefault(); box.focus() }
+  if (e.key === 'f' && fab.classList.contains('on')) { e.preventDefault(); fab.click() }
+})
 // A shop's photo that does not load: try the next shop's, then say so.
 document.addEventListener('error', (e) => {
   const im = e.target
@@ -284,7 +327,7 @@ document.addEventListener('error', (e) => {
   if (next) { im.dataset.next = rest.join(' '); im.src = next } else im.replaceWith(Object.assign(document.createElement('span'), { className: 'none', textContent: 'Photo did not load' }))
 }, true)
 history.scrollRestoration = 'manual'
-addEventListener('popstate', () => render())
+addEventListener('popstate', () => { if (panel.open) { touched = false; panel.close() } render() })
 addEventListener('scroll', () => { clearTimeout(remember.t); remember.t = setTimeout(remember, 150) }, { passive: true })
 addEventListener('storage', (e) => { if (e.key === KEY) { loadSaves(); count(); document.querySelectorAll('[data-save]').forEach(mark) } })
 

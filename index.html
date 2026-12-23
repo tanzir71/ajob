@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Ajob: unusual gadgets sold in Bangladesh</title>
 <meta name="description" content="Find unusual gadgets sold in Bangladesh, compare what each shop charges, and save favourites in your browser.">
 <meta name="theme-color" content="#F1F2F3" media="(prefers-color-scheme: light)">
@@ -11,7 +11,7 @@
 <link rel="icon" href="assets/odd-one-out.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="assets/odd-one-out-180.png">
 <link rel="preload" href="assets/fonts/onest.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="styles.css?v=3">
+<link rel="stylesheet" href="styles.css?v=4">
 </head>
 <body>
 <a class="skip" href="#main">Skip to the gadgets</a>
@@ -26,9 +26,18 @@
     <a href="?view=saved" data-go class="saved-link"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16"><path d="M4 2.5h8a.8.8 0 0 1 .8.8v10.2L8 10.4l-4.8 3.1V3.3A.8.8 0 0 1 4 2.5Z"/></svg><span class="word">Saved</span> <span class="count"></span></a>
   </nav>
 </header>
+<button class="fab" type="button" aria-label="Filters" aria-haspopup="dialog" aria-keyshortcuts="f"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16"><path d="M2.5 5h5M11.500 5h2M2.500 11h2M8.500 11h5"/><circle cx="9.500" cy="5" r="1.900"/><circle cx="6.500" cy="11" r="1.900"/></svg><span>Filters</span><span class="n"></span></button>
+<dialog class="panel" aria-labelledby="panel-name">
+  <div class="inside">
+    <div class="line"><h2 id="panel-name">Filters</h2><button class="plain" type="button" data-reset hidden>Clear all</button><button class="shut" type="button" data-shut aria-label="Close"></button></div>
+    <div class="kinds" role="group" aria-label="Kinds of gadgets"></div>
+    <div class="lines"></div>
+    <form method="dialog"><button class="show" aria-live="polite">Show gadgets</button></form>
+  </div>
+</dialog>
 <main id="main" tabindex="-1"><p class="wait">Loading the gadgets</p></main>
 <p class="live" role="status" aria-live="polite"></p>
 <noscript><p class="wait">This page needs JavaScript to show the gadgets.</p></noscript>
-<script type="module" src="app.js?v=4"></script>
+<script type="module" src="app.js?v=5"></script>
 </body>
 </html>
