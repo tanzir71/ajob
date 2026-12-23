@@ -132,7 +132,7 @@ function discover(s) {
   wall = makeWall(items, { intro, min: places.get(location.search)?.n })
   main.append(wall.el)
   wall.start()
-  if (narrowed) say(`${items.length} gadgets`)
+  if (narrowed) say(`${items.length} ${items.length === 1 ? 'gadget' : 'gadgets'}`)
 }
 
 const stock = (o) => o.stock === 'in' ? 'In stock' : o.stock === 'out' ? 'Out of stock' : 'Stock not shown'
